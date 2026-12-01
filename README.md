@@ -28,6 +28,8 @@ Agent skills and plugins for spec-first software work: requirements, architectur
       - [Local symlinks](#local-symlinks)
   - [Plugins](#plugins)
     - [multi-opinion](#multi-opinion)
+    - [document-converters](#document-converters)
+    - [malawi-bid-documents](#malawi-bid-documents)
     - [awesome-design-skills](#awesome-design-skills)
     - [Installing a plugin](#installing-a-plugin)
     - [Adding a plugin](#adding-a-plugin)
@@ -153,8 +155,9 @@ Diagram sources live in [`docs/diagrams/`](docs/diagrams/) as `.mmd` files, rend
 | [`create-commit-notes-markdown`](create-commit-notes-markdown/SKILL.md) | Same job, with per-app version profiles. | `.commits/<version>.md`. |
 | [`create-release-listing-summaries`](create-release-listing-summaries/SKILL.md) | A mobile app needs store listing text from its commit notes. | `builds/<app>-<version>-listing.md`: 5 Android points, 12 iOS points. |
 | [`create-substream-work-summary`](create-substream-work-summary/SKILL.md) | A parallel work stream needs a write-up for its target repo and branch. | `docs/work/DDbbYY-substream<NN>-work-to-<repo>-<branch>.md`, never duplicated. |
-| [`convert-docx-to-md`](convert-docx-to-md/SKILL.md) | A `.docx` must become Markdown without losing structure. | snake_case `.md` plus an extracted media folder. |
-| [`boq-print-standardise`](boq-print-standardise/SKILL.md) | A Bill of Quantities workbook needs one layout and print setup. | Uniform columns, Arial 10, "Page No. X/Y" footers, A4, clean totals chain. |
+| [`convert-docx-to-md`](my-plugins/document-converters/skills/convert-docx-to-md/SKILL.md) | A `.docx` must become Markdown without losing structure. Part of [`document-converters`](#document-converters). | snake_case `.md` plus an extracted media folder. |
+| [`convert-pdf-to-md`](my-plugins/document-converters/skills/convert-pdf-to-md/SKILL.md) | A `.pdf` must become Markdown that developers and agents can read and cite. Part of [`document-converters`](#document-converters). | snake_case `.md` with page markers, plus an extracted figures folder. |
+| [`standardise-boq`](my-plugins/malawi-bid-documents/skills/standardise-boq/SKILL.md) | A Bill of Quantities workbook needs one layout and print setup. Part of [`malawi-bid-documents`](#malawi-bid-documents). | Uniform columns, Arial 10, "Page No. X/Y" footers, A4, clean totals chain. |
 | [`humanize`](humanize/SKILL.md) | Commit messages, PRs, or docs read like AI output. | Rewritten text without AI writing patterns. |
 | [`docs`](synced/125118c9-8c32-4a11-ab92-dd0810b788c4_f2201e45-d812-4437-acae-677a92bda627/docs/SKILL.md) | Shared, editable documents via the docs connector. | Docs exportable to Word, PDF, Markdown, Google Docs. |
 | [`docx`](synced/125118c9-8c32-4a11-ab92-dd0810b788c4_f2201e45-d812-4437-acae-677a92bda627/docx/SKILL.md) | Reading or editing Word files. | `.docx` with styles and tracked changes kept. |
@@ -204,6 +207,8 @@ Plugins bundle several skills behind one install. Each plugin folder carries a m
 | Plugin | Source | Skills | License | Category |
 | --- | --- | --- | --- | --- |
 | [`multi-opinion`](my-plugins/multi-opinion/) | Mine | 3 | MIT (this repo) | Orchestration |
+| [`document-converters`](my-plugins/document-converters/) | Mine | 2 | MIT (this repo) | Documents |
+| [`malawi-bid-documents`](my-plugins/malawi-bid-documents/) | Mine | 2 | MIT (this repo) | Orchestration |
 | [`awesome-design-skills`](external-plugins/awesome-design-skills/) | [bergside/awesome-design-skills](https://github.com/bergside/awesome-design-skills) (git submodule) | 67 | MIT (Bergside) | Design |
 
 ### multi-opinion
@@ -225,6 +230,24 @@ Runs a "council": several models review or research the same task in parallel, t
   <img alt="Sequence: user sends a multi-opinion request; the orchestrator fixes known issues and runs checks, starts delegates in parallel, receives findings and scores, verifies findings against the code, requests a fresh review after fixes, receives round scores, and returns a summary with the council table." src="docs/diagrams/multi-opinion-light.svg">
 </picture>
 
+### document-converters
+
+Turns office and print documents into Markdown that developers and agents can read, search, and cite.
+
+- [`convert-docx-to-md`](my-plugins/document-converters/skills/convert-docx-to-md/SKILL.md): Word files. Keeps headings, lists, tables, and images.
+- [`convert-pdf-to-md`](my-plugins/document-converters/skills/convert-pdf-to-md/SKILL.md): PDF files. Steps: triage, convert, review against the PDF, validate, report.
+  - `scripts/pdf_to_md.py` has three commands: `triage`, `convert`, and `validate`. It uses `pymupdf4llm`, and `ocrmypdf` for scanned pages.
+  - The output has a single H1, a heading ladder with no skipped levels, pipe tables, figures in `<slug>_assets/`, `<!-- page: N -->` markers, and YAML front matter.
+  - `validate` checks text coverage against the PDF, headings, image links, and tables.
+  - `scripts/test_pdf_to_md.py` holds the focused tests: `python -m unittest test_pdf_to_md` in that folder.
+
+### malawi-bid-documents
+
+Prepares bids for Malawi district council tenders from the user's own templates.
+
+- [`curate-full-doc`](my-plugins/malawi-bid-documents/skills/curate-full-doc/SKILL.md): adapts the bid document template (.docx) to a new tender. Inputs: the government bidding document and the priced BOQ. Output: a renamed bid .docx and a short report.
+- [`standardise-boq`](my-plugins/malawi-bid-documents/skills/standardise-boq/SKILL.md): gives every sheet of a BOQ workbook one column layout, Arial 10, "Page No. X/Y" footers, and A4 print setup, and fixes the collection/summary totals chain.
+
 ### awesome-design-skills
 
 67 design-system skills from Bergside (`agentic`, `brutalism`, `glassmorphism`, `material`, `shadcn`, `retro`, …). Each ships a `SKILL.md` for agents and a `DESIGN.md` for people.
@@ -242,6 +265,12 @@ Claude Code (inside a session):
 /plugin marketplace add ./my-plugins/multi-opinion
 /plugin install multi-opinion@multi-opinion
 
+/plugin marketplace add ./my-plugins/document-converters
+/plugin install document-converters@document-converters
+
+/plugin marketplace add ./my-plugins/malawi-bid-documents
+/plugin install malawi-bid-documents@malawi-bid-documents
+
 /plugin marketplace add ./external-plugins/awesome-design-skills
 /plugin install awesome-design-skills@awesome-design-skills
 ```
@@ -250,6 +279,8 @@ Antigravity:
 
 ```bash
 agy plugin install ./my-plugins/multi-opinion
+agy plugin install ./my-plugins/document-converters
+agy plugin install ./my-plugins/malawi-bid-documents
 agy plugin install ./external-plugins/awesome-design-skills
 agy plugin validate ./my-plugins/multi-opinion   # manifest check
 ```
@@ -271,6 +302,18 @@ Codex reads a repo marketplace from `.agents/plugins/marketplace.json`.
       "source": { "source": "local", "path": "./my-plugins/multi-opinion" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Orchestration"
+    },
+    {
+      "name": "document-converters",
+      "source": { "source": "local", "path": "./my-plugins/document-converters" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Documents"
+    },
+    {
+      "name": "malawi-bid-documents",
+      "source": { "source": "local", "path": "./my-plugins/malawi-bid-documents" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Orchestration"
     }
   ]
 }
@@ -282,6 +325,10 @@ Then enable them in `.codex/config.toml`:
 [plugins."awesome-design-skills@spec-driven-design"]
 enabled = true
 [plugins."multi-opinion@spec-driven-design"]
+enabled = true
+[plugins."document-converters@spec-driven-design"]
+enabled = true
+[plugins."malawi-bid-documents@spec-driven-design"]
 enabled = true
 ```
 
@@ -335,7 +382,7 @@ The real output is usually a file in the target project. Read it and check:
 
 ### Documenting an existing product
 
-1. `convert-docx-to-md`: Word specs and journeys to Markdown.
+1. `convert-docx-to-md` / `convert-pdf-to-md`: Word and PDF specs and journeys to Markdown.
 2. `create-specifications-existing-projects`: current-state SRS.
 3. `merge-customer-journeys-into-specifications`: fold in the journeys.
 4. `create-technical-architecture`: architecture doc.
@@ -399,7 +446,9 @@ spec-driven-design/
 ├── analysis-and-recommndations/  # legacy copy of code-analysis-recommendations
 ├── synced/<id>/                  # synced Anthropic skills: docs, docx, pdf, pptx, xlsx, …
 ├── my-plugins/
-│   └── multi-opinion/            # skills/{base,codex,gemini} + manifests
+│   ├── multi-opinion/            # skills/{base,codex,gemini} + manifests
+│   ├── document-converters/      # skills/{convert-docx-to-md,convert-pdf-to-md} + manifests
+│   └── malawi-bid-documents/     # skills/{curate-full-doc,standardise-boq} + manifests
 ├── external-plugins/
 │   └── awesome-design-skills/    # manifests + upstream/ submodule
 ├── docs/diagrams/                # .mmd sources and rendered SVGs
@@ -425,7 +474,8 @@ spec-driven-design/
 | `ux-system-analyzer` | Screenshots plus JSX/HTML/CSS/Tailwind source. |
 | `deep-code-and-security-audits` | Generic. "100% coverage" holds only if the target's tooling can prove it. |
 | `professional-cae-fem-gui-principles` | Generic Dear ImGui CAE rules, plus a SESKA FEA profile. |
-| `boq-print-standardise` | Excel BoQ workbooks with collection/summary sheets. |
+| `standardise-boq` | Excel BoQ workbooks with collection/summary sheets. |
+| `curate-full-doc` | The ECO-CONSTRUCTION bid template (.docx), a Malawi government bidding document, and a priced BOQ. |
 
 - Everything else is project-neutral.
 - To adapt a specialised skill, change its name, description, paths, examples, domain rules, and output contract together.
@@ -502,6 +552,8 @@ for f in $(rg --files -g 'SKILL.md'); do sed -n '1,5p' "$f"; done
 
 # plugin manifests
 agy plugin validate ./my-plugins/multi-opinion
+agy plugin validate ./my-plugins/document-converters
+agy plugin validate ./my-plugins/malawi-bid-documents
 agy plugin validate ./external-plugins/awesome-design-skills
 
 # whitespace and scope

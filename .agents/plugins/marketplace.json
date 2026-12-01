@@ -36,6 +36,18 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Orchestration"
+    },
+    {
+      "name": "document-converters",
+      "source": {
+        "source": "local",
+        "path": "./my-plugins/document-converters"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Documents"
     }
   ]
 }

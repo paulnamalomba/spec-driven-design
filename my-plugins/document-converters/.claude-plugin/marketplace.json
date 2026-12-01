@@ -1,0 +1,12 @@
+{
+  "name": "document-converters",
+  "owner": {
+    "name": "Paul Namalomba"
+  },
+  "plugins": [
+    {
+      "name": "document-converters",
+      "source": "./"
+    }
+  ]
+}

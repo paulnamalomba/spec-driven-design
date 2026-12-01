@@ -1,0 +1,10 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "document-converters",
+  "version": "latest",
+  "description": "Convert .docx and .pdf files into structured, agent-ready Markdown: heading hierarchy, lists, tables, extracted figures, snake_case filenames, OCR for scans, and validation.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Document Converters - Paul Namalomba"
+  }
+}
