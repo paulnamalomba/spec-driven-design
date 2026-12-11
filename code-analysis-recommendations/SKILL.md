@@ -33,15 +33,15 @@ For every analysis request, you MUST generate exactly two markdown documents.
 
 **Output Directory Rule:** All output documents MUST be saved in `~/<directory_placeholder>/<app_placeholder>/docs/ideas/<month>/` (or `docs/ideas/<month>/` relative to the app's own repository root), where `<month>` is the full lowercase month name (e.g., `june`, `july`).
 
-**File Naming Convention:**
+### File naming
 
-- Date Format: `DMMMYY` (e.g., `5Jun26`). Note the single digit for days 1-9.
-- Feature Name: PascalCase without spaces (e.g., `BrokenBottomSheetSelectLocationPage`).
+Before naming either document, inspect existing analysis and fixes pairs in the destination folder. Use an explicit naming instruction from the user first, then the repository's documented convention, then the pattern of existing pairs. If the month folder is empty, check nearby months under the same `docs/ideas/` tree.
+
+Match the date format, feature naming style, and document suffixes as a pair. For a folder using ISO dates and kebab-case, use `YYYY-MM-DD-<feature>-code-analysis.md` and `YYYY-MM-DD-<feature>-fixes.md`.
+
+When there is no naming instruction or repository precedent, use `DMMMYY-<FeatureName>CodeAnalysis.md` and `DMMMYY-<FeatureName>Fixes.md`, with a PascalCase feature name and an unpadded day. Before returning, check both filenames against the chosen convention and verify that the links between them resolve.
 
 ### Document 1: Code Analysis Report
-
-**Filename Format:** `DMMMYY-<FeatureName>CodeAnalysis.md`
-**Example:** `~/<directory_placeholder>/<app_placeholder>/docs/ideas/june/5Jun26-BrokenBottomSheetSelectLocationPageCodeAnalysis.md`
 
 **Contents:**
 
@@ -53,9 +53,6 @@ For every analysis request, you MUST generate exactly two markdown documents.
 - Actionable points summarizing the strategy for resolution.
 
 ### Document 2: Recommendations and Fixes
-
-**Filename Format:** `DMMMYY-<FeatureName>Fixes.md`
-**Example:** `~/<directory_placeholder>/<app_placeholder>/docs/ideas/june/5Jun26-BrokenBottomSheetSelectLocationPageFixes.md`
 
 **Contents:**
 
