@@ -196,9 +196,14 @@ Types, version restore, images, other commands and the fallback: [references/iss
 
 ## 10. PR hygiene
 
-- Body order: summary, decisions for the reviewer, validation actually run, limits and follow-ups. Use the [PR template](references/templates.md#pull-request).
+- Body order: summary, issues reference (with bullet points for each Refs, Closes, Blocked by or Related to, etc), decisions for the reviewer, validation actually run, limits and follow-ups. Use the [PR template](references/templates.md#pull-request).
 - Link the issue with `Closes #<i>`. No unrelated changes. In a stack, each layer's PR closes only its own layer's issue.
 - Follow the team's attribution policy. Omit tool or AI footers and session links when the team declines them.
+
+## 11. Review and validation
+
+- All review comments must be placed as PR comments, not as the PR body.
+- All validation items require in issue can then be ticked off in the issues and PRs and comments if they are required and are sure, those not sure can then be made additional issues in a global issue called "Follow-ups: all follow ups are kept here, I will then pin that issue in each repo. That issue contains sub-issues of those follow-ups, and those sub-issues can then be assigned to the relevant people. This is to ensure that all follow-ups are tracked and not lost in the ether."
 
 ## Ownership and safety
 
