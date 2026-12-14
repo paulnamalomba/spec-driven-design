@@ -196,7 +196,7 @@ If the owner does not enable stacked PRs, or the tracker is not GitHub:
 
 ## Stranded merges
 
-A plain PR based on a feature branch (a manual stack, outside `gh stack`) keeps that base after the base's own PR merges. Merged then, it lands in a dead branch and never reaches `<default>`; its issue may still close.
+A plain PR based on a feature branch (a manual stack, outside `gh stack`) keeps that base after the base's own PR merges. Merged then, it lands in a dead branch and never reaches `<default>`; its `Closes` link does not fire.
 
 Before any PR whose base is not `<default>` merges, check the base:
 
@@ -206,15 +206,16 @@ gh pr list -R <org>/<repo> --state merged --head <base> --json number,mergedAt
 
 A merged base means retarget first: `gh pr edit <pr> -R <org>/<repo> --base <default>`. After each lower PR merges, retarget the next one the same way, unless `gh stack` manages the stack.
 
-Detection: a merged PR is stranded when its base is not `<default>` and its merge commit is not on `<default>`:
+Detection: a merged PR is stranded when its base is the head of a PR that merged earlier, so the base was dead when this PR landed. Timestamps hold for merge, squash and rebase merges alike; commit ancestry does not, because a squash or rebase merge of the base leaves its commits off `<default>`. This covers manual stacks whose base is a PR branch; a long-lived base with no PR needs its own check.
 
 ```bash
-git fetch origin
-gh pr list -R <org>/<repo> --state merged --limit 200 --json number,baseRefName,mergeCommit \
-  --jq '.[] | select(.baseRefName != "<default>") | "\(.number) \(.mergeCommit.oid)"' |
-  while read -r pr sha; do
-    git merge-base --is-ancestor "$sha" origin/<default> || echo "stranded: #$pr"
-  done
+gh pr list -R <org>/<repo> --state merged --limit 500 \
+  --json number,headRefName,baseRefName,mergedAt |
+jq -r --arg d "<default>" '
+  (map({key: .headRefName, value: .mergedAt}) | from_entries) as $merged
+  | .[] | select(.baseRefName != $d and $merged[.baseRefName] != null
+                 and .mergedAt > $merged[.baseRefName])
+  | "stranded: #\(.number) into \(.baseRefName)"'
 ```
 
 Recovery, per stranded PR: reopen its issue; cherry-pick its commits onto a new branch from `origin/<default>`; open a new PR with `Closes #<i>` that links the stranded PR; check migration ordering against what merged since.

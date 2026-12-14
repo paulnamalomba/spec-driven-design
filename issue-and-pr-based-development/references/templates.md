@@ -158,7 +158,7 @@ As listed in <org>/<repo>#<i>.
 - In a stack, change only your layer. Report a defect in a lower layer; do not fix it here.
 - Do not touch files you did not create or are not in scope.
 - File a defect found outside scope as a note in your report.
-- Tests read only tracked files. A test that needs gitignored or local-only assets (fonts, fixtures) fails in a fresh worktree.
+- Tests run from a fresh worktree; every asset they need (fonts, fixtures) is tracked.
 - Stop your background loops and monitors before reporting.
 
 ## Report
