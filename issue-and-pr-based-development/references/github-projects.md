@@ -62,6 +62,48 @@ gh project item-list <n> --owner <org> --format json --limit 500 \
   --jq '.items[] | select(.content.url == "<issue-url>") | .id'
 ```
 
+### Status after a PR opens
+
+When a PR opens, set every issue it closes to In review. If the built-in workflow **Pull request linked to issue** is enabled, it can set a linked item back to its own target, often In progress. Set the Status after the PR links, then check:
+
+```bash
+gh project item-edit <n> --owner <org> --url <issue-url> --field Status --value "In review"
+gh project item-list <n> --owner <org> --format json --limit 500 \
+  --jq '.items[] | select(.status == "In progress") | .content.url'
+```
+
+Every URL listed must have a claimed branch and no open PR. The owner can point the workflow's target at In review to stop the flip.
+
+### Sub-issues
+
+Review findings are sub-issues of the issue they affect; follow-ups are sub-issues of the repository's `Follow-ups` hub. Link by node IDs:
+
+```bash
+pid=$(gh issue view <parent> -R <org>/<repo> --json id --jq .id)
+cid=$(gh issue view <child> -R <org>/<repo> --json id --jq .id)
+gh api graphql -f query='mutation($p:ID!,$c:ID!){addSubIssue(input:{issueId:$p,subIssueId:$c}){subIssue{number}}}' \
+  -f p="$pid" -f c="$cid"
+```
+
+Open board issues whose parent is closed must resolve to zero; close each with evidence and set it Done. Use `user(login:)` for a user-owned project:
+
+```bash
+gh api graphql --paginate -f org=<org> -F n=<n> -f query='
+query($org:String!,$n:Int!,$endCursor:String){organization(login:$org){projectV2(number:$n){
+  items(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
+    nodes{content{... on Issue{url state parent{url state}}}}}}}}' \
+  --jq '.data.organization.projectV2.items.nodes[].content
+        | select(.state == "OPEN" and .parent.state == "CLOSED") | "\(.url) parent \(.parent.url)"'
+```
+
+The `Follow-ups` hub is one pinned issue per repository, on the board:
+
+```bash
+url=$(gh issue create -R <org>/<repo> --title "Follow-ups" --body "Hub: each follow-up is a sub-issue.")
+gh issue pin "$url"
+gh project item-add <n> --owner <org> --url "$url"
+```
+
 ## Bulk population
 
 ### Spec file

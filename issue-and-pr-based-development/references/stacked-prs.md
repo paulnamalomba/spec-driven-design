@@ -193,3 +193,37 @@ If the owner does not enable stacked PRs, or the tracker is not GitHub:
 - open dependent PRs one at a time against `<default>`, each after the PR below it merges;
 - keep `Blocked by` links on the issues, and keep dependent items in Backlog until the dependency merges;
 - do not chain plain PRs on each other's branches. Without stacks, branch protection and CI apply only to the PR that targets `<default>`.
+
+## Stranded merges
+
+A plain PR based on a feature branch (a manual stack, outside `gh stack`) keeps that base after the base's own PR merges. Merged then, it lands in a dead branch and never reaches `<default>`; its issue may still close.
+
+Before any PR whose base is not `<default>` merges, check the base:
+
+```bash
+gh pr list -R <org>/<repo> --state merged --head <base> --json number,mergedAt
+```
+
+A merged base means retarget first: `gh pr edit <pr> -R <org>/<repo> --base <default>`. After each lower PR merges, retarget the next one the same way, unless `gh stack` manages the stack.
+
+Detection: a merged PR is stranded when its base is not `<default>` and its merge commit is not on `<default>`:
+
+```bash
+git fetch origin
+gh pr list -R <org>/<repo> --state merged --limit 200 --json number,baseRefName,mergeCommit \
+  --jq '.[] | select(.baseRefName != "<default>") | "\(.number) \(.mergeCommit.oid)"' |
+  while read -r pr sha; do
+    git merge-base --is-ancestor "$sha" origin/<default> || echo "stranded: #$pr"
+  done
+```
+
+Recovery, per stranded PR: reopen its issue; cherry-pick its commits onto a new branch from `origin/<default>`; open a new PR with `Closes #<i>` that links the stranded PR; check migration ordering against what merged since.
+
+## Re-layer a combined PR
+
+A PR that carries several issues, or an issue plus unrelated owner edits, is split:
+
+1. Independent changes: one branch and PR each, against `<default>`.
+2. Dependent changes: one layer each, as a stack.
+3. Close the combined PR with a comment linking every replacement PR. Keep its branch.
+
