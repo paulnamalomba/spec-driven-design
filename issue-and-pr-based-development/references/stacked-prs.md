@@ -193,3 +193,38 @@ If the owner does not enable stacked PRs, or the tracker is not GitHub:
 - open dependent PRs one at a time against `<default>`, each after the PR below it merges;
 - keep `Blocked by` links on the issues, and keep dependent items in Backlog until the dependency merges;
 - do not chain plain PRs on each other's branches. Without stacks, branch protection and CI apply only to the PR that targets `<default>`.
+
+## Stranded merges
+
+A plain PR based on a feature branch (a manual stack, outside `gh stack`) keeps that base after the base's own PR merges. Merged then, it lands in a dead branch and never reaches `<default>`; its `Closes` link does not fire.
+
+Before any PR whose base is not `<default>` merges, check the base:
+
+```bash
+gh pr list -R <org>/<repo> --state merged --head <base> --json number,mergedAt
+```
+
+A merged base means retarget first: `gh pr edit <pr> -R <org>/<repo> --base <default>`. After each lower PR merges, retarget the next one the same way, unless `gh stack` manages the stack.
+
+Detection: a merged PR is stranded when its base is the head of a PR that merged earlier, so the base was dead when this PR landed. Timestamps hold for merge, squash and rebase merges alike; commit ancestry does not, because a squash or rebase merge of the base leaves its commits off `<default>`. This covers manual stacks whose base is a PR branch; a long-lived base with no PR needs its own check.
+
+```bash
+gh pr list -R <org>/<repo> --state merged --limit 500 \
+  --json number,headRefName,baseRefName,mergedAt |
+jq -r --arg d "<default>" '
+  (map({key: .headRefName, value: .mergedAt}) | from_entries) as $merged
+  | .[] | select(.baseRefName != $d and $merged[.baseRefName] != null
+                 and .mergedAt > $merged[.baseRefName])
+  | "stranded: #\(.number) into \(.baseRefName)"'
+```
+
+Recovery, per stranded PR: reopen its issue; cherry-pick its commits onto a new branch from `origin/<default>`; open a new PR with `Closes #<i>` that links the stranded PR; check migration ordering against what merged since.
+
+## Re-layer a combined PR
+
+A PR that carries several issues, or an issue plus unrelated owner edits, is split:
+
+1. Independent changes: one branch and PR each, against `<default>`.
+2. Dependent changes: one layer each, as a stack.
+3. Close the combined PR with a comment linking every replacement PR. Keep its branch.
+

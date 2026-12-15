@@ -114,7 +114,7 @@ Spec format and script skeleton: [references/github-projects.md](references/gith
   3. regenerates generated artefacts (schemas, clients, lockfiles) and re-validates the combined state;
   4. pushes (`git push -u origin <owner>/<work>`; `--force-with-lease` only if already pushed);
   5. opens a PR whose body contains `Closes #<i>` (cross-repository: `Closes <org>/<repo>#<i>`);
-  6. moves the item to In review.
+  6. moves every issue the PR closes to In review, then re-checks: a built-in workflow can [flip it back](references/github-projects.md#status-after-a-pr-opens).
 - For a stack, the orchestrator follows [section 5](#5-stacked-pull-requests) instead.
 - The human reviews and merges.
 - Release notes and tags follow merges. Batch them when several PRs merge together.
@@ -139,6 +139,7 @@ A stack is a chain of PRs in one repository; each targets the branch of the laye
 - Fix a defect in the layer that owns it, then cascade: `gh stack rebase --upstack` and `gh stack push`. Never fix a lower layer inside a higher one.
 - Merging a layer also merges every layer below it. The owner merges; the orchestrator never runs `gh stack merge`. After a merge, run `gh stack sync --prune` and check that each merged layer's issue closed.
 - Without stacks (exit code 9 and the owner does not enable them), merge dependent PRs one at a time against `<default>`.
+- A plain PR (not a `gh stack` layer) whose base branch already merged lands in a dead branch. Check its base before merge and retarget it after a lower PR merges: [stranded merges](references/stacked-prs.md#stranded-merges).
 
 Prerequisites, agent worktrees per layer, review fixes, merge rules, exit codes and the fallback: [references/stacked-prs.md](references/stacked-prs.md).
 
@@ -173,6 +174,7 @@ Prerequisites, agent worktrees per layer, review fixes, merge rules, exit codes 
 
 - One defect or task per issue: reproduction, severity, observable definition of done. Use the [defect template](references/templates.md#defect-issue).
 - A defect found during other work gets its own issue. Do not fix it silently inside an unrelated PR.
+- Review findings are sub-issues of the issue they affect; follow-ups are sub-issues of the repository's pinned `Follow-ups` hub. Who closes them, when, and the commands: [sub-issues](references/github-projects.md#sub-issues).
 - Cross-repository impact becomes a follow-up issue in the other repository. Keep it in Backlog until the dependency merges, then the owner moves it to Ready.
 - Close with an evidence comment: commit SHA, CI run URL, tests run and results. Use the [closing template](references/templates.md#closing-evidence).
 
@@ -196,14 +198,15 @@ Types, version restore, images, other commands and the fallback: [references/iss
 
 ## 10. PR hygiene
 
-- Body order: summary, issues reference (with bullet points for each Refs, Closes, Blocked by or Related to, etc), decisions for the reviewer, validation actually run, limits and follow-ups. Use the [PR template](references/templates.md#pull-request).
-- Link the issue with `Closes #<i>`. No unrelated changes. In a stack, each layer's PR closes only its own layer's issue.
+- Body order: summary, issue links (one bullet each: `Closes`, `Refs`, `Blocked by`, `Related to`), decisions for the reviewer, validation actually run, limits and follow-ups. Use the [PR template](references/templates.md#pull-request).
+- One PR per issue, linked with `Closes #<i>`; a review-fix PR links its finding with `Refs #<i>` and closes nothing. In a stack, each layer's PR closes only its own layer's issue.
+- No unrelated changes: version bumps, docs repairs and dependency fixes get their own issue and PR. [Re-layer](references/stacked-prs.md#re-layer-a-combined-pr) a combined PR.
 - Follow the team's attribution policy. Omit tool or AI footers and session links when the team declines them.
 
 ## 11. Review and validation
 
-- All review comments must be placed as PR comments, not as the PR body.
-- All validation items require in issue can then be ticked off in the issues and PRs and comments if they are required and are sure, those not sure can then be made additional issues in a global issue called "Follow-ups: all follow ups are kept here, I will then pin that issue in each repo. That issue contains sub-issues of those follow-ups, and those sub-issues can then be assigned to the relevant people. This is to ensure that all follow-ups are tracked and not lost in the ether."
+- Place review comments as PR comments, not in the PR body.
+- When a feature issue closes, tick each acceptance item that merged evidence proves. Leave production, device and owner checks unticked, each covered by a follow-up, and post an [acceptance review](references/templates.md#acceptance-review-after-merge) mapping every item to evidence or follow-up.
 
 ## Ownership and safety
 
@@ -225,6 +228,7 @@ Types, version restore, images, other commands and the fallback: [references/iss
 
   On a mismatch or conflict, stop. Keep the stash and report it.
 - No secrets, tokens, customer data or internal hostnames in issues, PRs, comments or pasted logs. Redact before posting.
+- Change only items of your own workstream. Report a stale-looking item of another workstream or session to the owner.
 - Authorisation:
   - Creating issues, items and issue artifacts, pushing work branches and opening PRs or stacks need the owner's standing approval of this workflow.
   - Merge, tag, release and deploy need the owner's explicit authorisation for that change. In a stack, merging a layer merges every unmerged layer below it, so the authorisation must cover all of them.
@@ -249,11 +253,14 @@ Types, version restore, images, other commands and the fallback: [references/iss
 | "Merging just this middle layer is a small step." | It merges every layer below it too. Only the owner merges. |
 | "I'll paste the plan into every issue body." | Attach it as a `plan` artifact and sync it from the file. |
 | "I'll delete the old artifact and add a fresh one." | Deletion loses the version history. Edit it. |
+| "The base PR merged; mine will follow it to `<default>`." | It merges into a dead branch. Retarget to `<default>` first. |
 
 ## Red Flags
 
 - An agent pushes, opens a PR or changes board status.
-- A PR without `Closes #<i>`, or one PR closing several unrelated issues.
+- A PR without `Closes #<i>` (a review-fix PR carries `Refs #<i>` instead), one PR closing several issues, or a feature PR carrying a version bump, docs repair or dependency fix.
+- An item In progress while its PR is open, or an open sub-issue under a closed parent.
+- A test that needs an untracked asset (fonts, fixtures). Tests run from a fresh worktree; every asset they need is tracked.
 - Items In progress with no branch, or In review with no PR.
 - An issue closed without an evidence comment.
 - Two agents holding the same migration number or port.
@@ -270,17 +277,20 @@ Types, version restore, images, other commands and the fallback: [references/iss
 
 ## Verification
 
-Before handing a change set to the owner:
+Before handing a change set to the owner or reporting work done:
 
 - [ ] Every task is one issue in the owning repository with acceptance criteria, verification and size.
 - [ ] Every issue is on the board with correct Status and fields.
 - [ ] Checkpoints and finished milestones are board items; the plan indexes item links.
 - [ ] Each branch is `<owner>/<work>`, rebased on the latest `<default>` (stack layers on `<lower>`, after `gh stack rebase`), with generated artefacts current.
-- [ ] Each PR contains `Closes #<i>` for one issue, the four body sections and no unrelated changes.
+- [ ] Each PR contains `Closes #<i>` for one issue (a review-fix PR: `Refs #<i>` only), the four body sections and no unrelated changes.
 - [ ] Dependent tasks in one repository are stacked bottom-up, with no layer depending on a higher one; `gh stack view` matches the plan.
 - [ ] When `planning-and-task-breakdown` fed the tracker, each task issue carries the current `tasks/plan.md` as a `plan` artifact, unless the owner declined.
 - [ ] Validation listed in each PR was run, with failures and flakes reported.
-- [ ] Follow-up issues exist for defects found and cross-repository impact.
+- [ ] The [board check](references/github-projects.md#board-check) reports no flipped item and no open sub-issue under a closed parent.
+- [ ] Follow-up issues exist for defects found and cross-repository impact, as sub-issues of the `Follow-ups` hub.
+- [ ] Each closed feature issue has an acceptance review; no merged PR is [stranded](references/stacked-prs.md#stranded-merges).
+- [ ] Finished agents' background loops and monitors are stopped; other workstreams' items were reported, not edited.
 - [ ] No uncommitted work of others was changed; any stash was verified and dropped.
 - [ ] No secrets in tracker or PR text.
 - [ ] Nothing was merged, tagged or released without the owner's authorisation.

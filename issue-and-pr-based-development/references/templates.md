@@ -102,6 +102,31 @@ gh issue comment <i> -R <org>/<repo> --body-file <evidence.md>
 gh issue close <i> -R <org>/<repo>    # only when no PR closes it
 ```
 
+## Acceptance review after merge
+
+Post on the feature issue when it closes, after ticking each item the merged evidence proves:
+
+```markdown
+## Acceptance review after merge
+| Criterion | Status | Evidence or follow-up |
+| --- | --- | --- |
+| <criterion> | met | <PR, commit SHA, test or run URL> |
+| <production, device or owner check> | open | <org>/<repo>#<i> (under the Follow-ups hub) |
+```
+
+## Follow-up issue
+
+A sub-issue of the repository's `Follow-ups` hub. The first line names the merged feature PR and the hub:
+
+```markdown
+> **Post-merge follow-up.** From <org>/<repo>#<pr> (merged); tracked under the Follow-ups hub <org>/<repo>#<hub>.
+
+<What remains, who runs it, and where.>
+
+## Definition of done
+- [ ] <observable result>
+```
+
 ## Agent brief
 
 Store as a file. The prompt only points at it: `Read <brief path> and <task-list path>. Work only on your tasks.`
@@ -133,6 +158,8 @@ As listed in <org>/<repo>#<i>.
 - In a stack, change only your layer. Report a defect in a lower layer; do not fix it here.
 - Do not touch files you did not create or are not in scope.
 - File a defect found outside scope as a note in your report.
+- Tests run from a fresh worktree; every asset they need (fonts, fixtures) is tracked.
+- Stop your background loops and monitors before reporting.
 
 ## Report
 Use the agent report format, nothing else.
@@ -151,4 +178,5 @@ RERUNS/FLAKES: none | <test>, contended timeout, solo rerun pass|fail
 NOT DONE: none | <criterion and reason>
 FOUND: none | <defect, file:line, severity>
 DECISIONS: none | <choice the reviewer must confirm>
+BACKGROUND: none | <loop or monitor still running, and why>
 ```

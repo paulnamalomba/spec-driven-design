@@ -62,6 +62,54 @@ gh project item-list <n> --owner <org> --format json --limit 500 \
   --jq '.items[] | select(.content.url == "<issue-url>") | .id'
 ```
 
+### Status after a PR opens
+
+When a PR opens, set every issue it closes to In review:
+
+```bash
+gh project item-edit <n> --owner <org> --url <issue-url> --field Status --value "In review"
+```
+
+If the built-in workflow **Pull request linked to issue** is enabled, it can set a linked item back to its own target, often In progress, after you set In review. Any item In progress with an open closing PR is such a flip: the [board check](#board-check) lists it; re-set it to In review. The owner can point the workflow's target at In review to stop the flips.
+
+### Sub-issues
+
+- A review finding is a sub-issue of the issue it affects. Its fix PR carries `Refs #<finding>` and closes nothing. After the fix PR merges, the orchestrator posts [closing evidence](templates.md#closing-evidence), closes the finding and sets it Done; an owner re-review is optional.
+- A follow-up (deferred work, production, device or owner check) is a sub-issue of the repository's pinned `Follow-ups` hub. It stays under the hub: never re-parent it under the merged feature issue, and never reopen that issue for it. Its body opens with the [post-merge line](templates.md#follow-up-issue).
+- The hub is one pinned issue per repository, on the board.
+
+```bash
+# Hub, once per repository
+url=$(gh issue create -R <org>/<repo> --title "Follow-ups" --body "Hub: each follow-up is a sub-issue.")
+gh issue pin "$url"
+gh project item-add <n> --owner <org> --url "$url"
+
+# Link a sub-issue by node IDs
+pid=$(gh issue view <parent> -R <org>/<repo> --json id --jq .id)
+cid=$(gh issue view <child> -R <org>/<repo> --json id --jq .id)
+gh api graphql -f query='mutation($p:ID!,$c:ID!){addSubIssue(input:{issueId:$p,subIssueId:$c}){subIssue{number}}}' \
+  -f p="$pid" -f c="$cid"
+```
+
+### Board check
+
+Run before reporting work done. It lists flipped items (In progress with an open closing PR: re-set In review) and open issues under a closed parent (close each with evidence, set Done). Both must resolve to zero. Use `user(login:)` for a user-owned project:
+
+```bash
+gh api graphql --paginate -f org=<org> -F n=<n> -f query='
+query($org:String!,$n:Int!,$endCursor:String){organization(login:$org){projectV2(number:$n){
+  items(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
+    nodes{status:fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}
+      content{... on Issue{url state parent{url state}
+        closedByPullRequestsReferences(first:10){nodes{state}}}}}}}}}' \
+  --jq '.data.organization.projectV2.items.nodes[]
+    | (select(.status.name == "In progress"
+        and any(.content.closedByPullRequestsReferences.nodes[]?; .state == "OPEN"))
+        | "flip: \(.content.url)"),
+      (select(.content.state == "OPEN" and .content.parent.state == "CLOSED")
+        | "open under closed parent: \(.content.url) (\(.content.parent.url))")'
+```
+
 ## Bulk population
 
 ### Spec file
