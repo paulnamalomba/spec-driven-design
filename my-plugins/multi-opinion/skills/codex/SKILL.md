@@ -28,20 +28,16 @@ Give each delegate the request and relevant context. For review or feedback, kee
 
 Do not wait idle. When a result arrives, check its findings against the code at once and decide what to fix while the other delegates run. Do not edit files while a delegate still reviews the same checkout. If the user's instructions mark a delegate as non-blocking, do not wait for it; treat a late result as feedback and do not record its score.
 
-For a code review, ask each delegate for a score out of 10. Count each full review pass as one round. A fresh review after fixes starts a new round.
+For a code review, ask each delegate for a score out of 10. Count each full review pass as one round - a maximum of only 2 roudns are required and only 2 rounds when the first round does not achieve a score >= 9/10. A fresh review after fixes starts a new round if not.
 
-If the work ends in a pull request, put the results in the PR description. Put this section before the model and harness line at the end:
+If the work ends in a pull request, put the results in PR comments, each one in it's own comment. Put this section before the model and harness line at the end:
 
 ```markdown
-## Council review
+## Council review · Round <xx>
 
-Rounds: 2
+**<model> · <score out of 10>** · <commit hash>
 
-| Delegate | Round 1 | Round 2 |
-| --- | --- | --- |
-| Claude Opus | 7/10 | 9/10 |
-| GPT Sol | 8/10 | 10/10 |
-| Gemini Pro | 7/10 | 9/10 |
+**Changes requested:** <changes in bullet points below> or **Approved**: <approval message same line> or Mixed
 ```
 
 ## More Rules

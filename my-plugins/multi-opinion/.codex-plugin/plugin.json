@@ -1,6 +1,6 @@
 {
   "name": "multi-opinion",
-  "version": "latest",
+  "version": "0.1.2",
   "description": "Multi opinion skill.",
   "skills": "./skills/",
   "interface": {
