@@ -1,3 +1,6 @@
 [submodule "plugins/awesome-design-skills/upstream"]
 	path = external-plugins/awesome-design-skills/upstream
 	url = https://github.com/bergside/awesome-design-skills.git
+[submodule "security-audit-skill"]
+	path = external-plugins/security-audit-skill
+	url = https://github.com/cloudflare/security-audit-skill.git
