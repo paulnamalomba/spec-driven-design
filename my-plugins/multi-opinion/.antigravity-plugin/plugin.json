@@ -1,6 +1,6 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "multi-opinion",
-  "version": "latest",
+  "version": "0.1.2",
   "description": "Multi-opinion workflows."
 }

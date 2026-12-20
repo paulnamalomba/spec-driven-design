@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review as Me"
+  short_description: "Draft precise inline PR comments and a separate merge verdict"
+  default_prompt: "Use $review-as-me to review this PR in my voice, anchor comments to the changed lines and draft a separate merge recommendation."
